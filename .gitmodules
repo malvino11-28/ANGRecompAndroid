@@ -1,4 +1,4 @@
 [submodule "external/PS2Recomp"]
 	path = external/PS2Recomp
-	url = https://github.com/Berry-Wilson/PS2Recomp.git
+	url = https://github.com/malvino11-28/PS2Recomp.git
 	branch = drakengard-boot-fixes
