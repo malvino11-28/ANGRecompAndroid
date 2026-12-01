@@ -1,101 +1,97 @@
-# Drakengard-PC
+# ANGRecompAndroid
 
-A work-in-progress native PC port of **Drakengard** (PS2, USA, SLUS-20732), built by
-statically recompiling the original game executable with
-[PS2Recomp](https://github.com/ran-j/PS2Recomp).
+A work-in-progress Android port of **Drakengard** (PS2, USA, SLUS-20732,
+version 1.00), built by statically recompiling the game executable with
+[PS2Recomp](https://github.com/malvino11-28/PS2Recomp). This alpha is for testing
+the Android launcher and runner.
 
-This repository contains **no game data**. You need your own legally dumped copy of the game.
+Use your own dumped disc image. Build preparation generates native code for
+the supported ELF. The repository and APK omit the original disc files, BIOS
+and saves.
 
-## Layout
+## Requirements
 
-| Path | What it is |
-| --- | --- |
-| `tools/` | ELF analysis, recomp config generation, VU0/VU1 microcode translation, source packing |
-| `tools/testing/` | Replay runs, frame comparison, GIF capture reader, profiler (see its README) |
-| `docs/` | Technical notes, such as the movie corruption investigation |
-| `input_recordings/` | Recorded pad input, replayed for testing. Local only, ignored by git |
-| `recomp/` | `recompile.txt`, the library functions to translate. PS2Recomp's config and function map are generated here from your disc |
-| `src/` | Game-specific runtime overrides (translated VU programs are generated here at build time) |
-| `launcher/` | Qt desktop launcher for the recompiled game (see its README) |
-| `external/` | Submodule: a fork of PS2Recomp, with Drakengard fixes |
+- Android 9 or later (API 28) on an ARM64 device (`arm64-v8a`).
+- A local Drakengard USA 1.00 ISO.
+- For building on Windows, Python 3.10 or newer, Git Bash with GNU Make, and
+  JDK 17 or 21.
+- Android Studio or Gradle 8.9, Android SDK 34, NDK 28.2.13676358, and SDK
+  CMake 3.22.1. Initial preparation downloads build tools and dependencies.
 
-## Playing (Windows)
+## Preparing and building
 
-Download the release zip, unzip it to a short path, and run `drakengard-launcher.exe`. It asks for your
-disc image and builds the game on your PC from it. See [launcher/README.md](launcher/README.md).
+Check out the alpha tag with its pinned submodule, then run the preparation
+script from the Android project directory.
 
-## Building (Windows)
-
-1. Clone with the submodules:
-   ```
-   git clone --recursive https://github.com/Berry-Wilson/Drakengard-PC.git
-   ```
-
-The quickest way to a built game is the same script the launcher runs. It downloads its own build
-tools (llvm-mingw, CMake and Ninja) into `toolchain/`, so it needs only Python, and builds into
-`external/PS2Recomp/out/build-game`:
-```
-python tools/setup_game.py run --iso "path\to\Drakengard.iso"
-```
-It needs the renderer from step 5 below, or a release's `pcsx2-gs` folder at the top of the clone.
-
-For working on the port, the Visual Studio build below is the one the testing tools use:
-
-2. Extract the game disc so that `iso_extracted/SLUS_207.32` exists.
-3. Configure the build:
-   ```
-   cmake -S external/PS2Recomp -B external/PS2Recomp/out/build -G "Visual Studio 18 2026" -DPS2X_GAME_RECOMP_DIR=recomp/batched -DPS2X_GAME_SRC_DIR=src -DPS2X_WINDOW_TITLE=Drakengard-PC
-   ```
-   Once you have the launcher's icon (`launcher/res/drakengard.ico`, see
-   [launcher/README.md](launcher/README.md)), add `-DPS2X_RUNNER_ICON=launcher/res/drakengard.ico` to
-   give the game window the same icon. Setup does both by itself.
-4. Recompile and build:
-   ```
-   powershell -File build_recomp.ps1
-   ```
-   The runner ends up at `external/PS2Recomp/out/build/ps2xRuntime/Release/ps2EntryRunner.exe`.
-5. Build the renderer, PCSX2's GS as `ps2x-gs.dll`, into the runner's `pcsx2-gs` folder. It is built
-   from a PCSX2 source tree; see
-   [external/PS2Recomp/ps2xRuntime/pcsx2-gs/README.md](external/PS2Recomp/ps2xRuntime/pcsx2-gs/README.md).
-   The release zip has it built already (`tools/make_release.py` packs the one from this step).
-
-## Options
-
-The launcher's tabs cover the common options. All of them, with their values and defaults, are in
-[docs/settings.md](docs/settings.md). Each is an environment variable; without the launcher, put
-`NAME=value` lines in `ps2x.ini` in the game's folder, for example:
-
-```
-PS2X_ASPECT=16:9
-PS2X_PROGRESSIVE=1
-PS2X_PCSX2_UPSCALE=4
+```powershell
+git clone --recurse-submodules --branch v0.1.0-alpha.1 https://github.com/malvino11-28/ANGRecompAndroid.git
+cd ANGRecompAndroid/external/PS2Recomp/android
+python prepare_game.py --iso "D:/path/to/Drakengard.iso"
 ```
 
-While playing: F1 shows PCSX2's statistics, F3 shows the game's speed (VSync/s, 60 is full speed), F5
-steps the internal resolution, F11 switches between full screen and a window, F12 saves a screenshot
-to `screenshots\` in the game's folder.
+Preparation verifies the game executable, extracts the disc to
+`build/game/iso_extracted`, and generates the EE and VU sources. From the same
+directory in Git Bash, build the MPEG-2 decoder with the NDK used by Gradle.
 
-## Troubleshooting
+```bash
+bash prepare_ffmpeg.sh /path/to/Android/Sdk/ndk/28.2.13676358
+```
 
-| Problem | What to do |
-| --- | --- |
-| The window opens but stays black, or the log says `PCSX2's GS did not start` | The renderer DLL, its DLLs or PCSX2's `resources` folder are missing from `pcsx2-gs\` next to the runner (build step 5). Try another graphics API with `PS2X_PCSX2_RENDERER=dx11`. |
-| The game runs below 60 VSync/s (F3 shows the counter in the top-left corner) | Lower the internal resolution with F5. Check the runner was built as Release. |
-| A movie stutters when it starts or ends | Movies switch to PCSX2's software renderer and back, see [docs/movie-corruption.md](docs/movie-corruption.md). |
-| Something on screen is stretched or misplaced in 16:9 | 16:9 is experimental. Press F12 and report it with the screenshot; 4:3 is unaffected. |
-| The game closes with no message | Run `launch_game.bat` and look at `launch_console.log`. |
+Run `gradle :app:assembleRelease` from the Android project directory, or build
+the Release variant in Android Studio. The APK is at
+`external/PS2Recomp/android/app/build/outputs/apk/release/app-release.apk`
+relative to the repository root. See the [Android build notes](external/PS2Recomp/android/README.md)
+for logging and tracing.
 
-For checking a change, see [tools/testing/README.md](tools/testing/README.md).
+## Installing on a Galaxy A54
 
-## Credits
+Connect the phone with USB debugging enabled. From the Android project
+directory, install the APK and copy the disc files prepared above into the app's
+external files directory. For the downloadable APK, substitute its path in
+the install command.
 
-- **Berry**: project author.
-- **[Claude](https://claude.com/claude-code)** (Anthropic): AI pair programmer. Claude helped write
-  and debug this project, including tooling, runtime fixes and repository setup.
-  Commits it worked on carry a `Co-Authored-By: Claude` trailer.
+```powershell
+$disc = 'build/game/iso_extracted'
+$gameFiles = '/sdcard/Android/data/com.ps2x.runner/files'
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell mkdir -p $gameFiles
+$files = 'SLUS_207.32', 'SYSTEM.CNF', 'FACEUC.BIN', 'IMAGE.BIN', 'MOVIE0UC.BIN',
+         'MOVIE1UC.BIN', 'SNDIMGUC.BIN', 'VOICEUC.BIN', 'MODULES'
+foreach ($file in $files) { adb push "$disc/$file" "$gameFiles/" }
+```
+
+The launcher verifies the ELF's SHA-256 and checks the expected disc files for
+readability and size. Use **Check Files** if the launcher was open during
+copying. **Play** becomes available once the check passes.
+
+## Launcher options
+
+- The launcher, settings and game open in landscape.
+- The launcher defaults to Portuguese and remembers a switch to English. The
+  choice applies to launcher text and touch labels.
+- Video offers **Sharp** (default) and **Smooth** (experimental). Smooth uses
+  bilinear filtering on the final image. Both use 4:3 with the same internal
+  resolution.
+- Touch controls are enabled by default. The left stick sends analog movement.
+  Square attacks, Cross confirms in menus, and Start sends the PS2 Start
+  command. The overlay can be disabled in Controls.
+- Files, Audio, and Saved Games are placeholders.
+
+## Known limitations
+
+Earlier builds reached gameplay and decoded MPEG-2 scenes on the Galaxy A54.
+In recorded gameplay captures, the game averaged about 2–3 guest VSync/s.
+Audio cut out heavily because the game produced too few samples. The exact
+alpha APK still needs on-device validation of the launcher, language
+persistence, video filters, and touch controls.
+
+## Credits and license
+
+- **Berry** and contributors for the [original Drakengard-PC port](https://github.com/Berry-Wilson/Drakengard-PC).
 - [PS2Recomp](https://github.com/ran-j/PS2Recomp) by ran-j and contributors.
-- [PCSX2](https://github.com/PCSX2/pcsx2) by the PCSX2 team: its GS draws the game.
-
-## License
+- [raylib](https://www.raylib.com/) for the Android window and audio backend.
+- [FFmpeg 7.1.5 source](https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz) for the
+  statically linked LGPL MPEG-2 decoder and pixel conversion. Its version,
+  checksum and build configuration are in [prepare_ffmpeg.sh](external/PS2Recomp/android/prepare_ffmpeg.sh).
 
 GPL-3.0. See [LICENSE](LICENSE).
