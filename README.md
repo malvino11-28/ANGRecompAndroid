@@ -20,11 +20,11 @@ and saves.
 
 ## Preparing and building
 
-Check out the alpha tag with its pinned submodule, then run the preparation
+Check out the Android branch with its pinned submodule, then run the preparation
 script from the Android project directory.
 
 ```powershell
-git clone --recurse-submodules --branch v0.1.0-alpha.1 https://github.com/malvino11-28/ANGRecompAndroid.git
+git clone --recurse-submodules --branch android-port https://github.com/malvino11-28/ANGRecompAndroid.git
 cd ANGRecompAndroid/external/PS2Recomp/android
 python prepare_game.py --iso "D:/path/to/Drakengard.iso"
 ```
@@ -43,7 +43,26 @@ the Release variant in Android Studio. The APK is at
 relative to the repository root. See the [Android build notes](external/PS2Recomp/android/README.md)
 for logging and tracing.
 
-## Installing on a Galaxy A54
+## Preparing game files on Android
+
+Install the APK and place your uncompressed Drakengard USA 1.00 ISO somewhere
+the Android file picker can open it, such as Downloads. Open **Settings >
+Files > Import ISO**, select the image, and wait for **Game files ready**. The
+APK already contains the recompiled code. The launcher validates the ELF
+SHA-256 and extracts the 18 required disc files.
+
+Keep about 4.1 GiB plus a small reserve free while importing. If the provider
+can only stream the ISO, the launcher asks before making a temporary local
+copy, which requires additional space equal to the size of the ISO. Providers
+that cannot report the size of a stream require a local copy first.
+
+Close the game before using **Settings > Files > Delete game files**. The
+launcher asks for confirmation and estimates the space it will free. This
+removes the known disc files and leaves the source ISO, saves, memory cards and
+launcher preferences in place. You can import the ISO again at any time after
+the operation finishes.
+
+### Manual installation with ADB
 
 Connect the phone with USB debugging enabled. From the Android project
 directory, install the APK and copy the disc files prepared above into the app's
@@ -75,15 +94,15 @@ copying. **Play** becomes available once the check passes.
 - Touch controls are enabled by default. The left stick sends analog movement.
   Square attacks, Cross confirms in menus, and Start sends the PS2 Start
   command. The overlay can be disabled in Controls.
-- Files, Audio, and Saved Games are placeholders.
+- Audio and Saved Games are placeholders.
 
 ## Known limitations
 
-Earlier builds reached gameplay and decoded MPEG-2 scenes on the Galaxy A54.
-In recorded gameplay captures, the game averaged about 2–3 guest VSync/s.
-Audio cut out heavily because the game produced too few samples. The exact
-alpha APK still needs on-device validation of the launcher, language
-persistence, video filters, and touch controls.
+Earlier builds reached gameplay and decoded MPEG-2 scenes on the Galaxy A54
+(SM-A546E, Mali). Recorded gameplay averaged about 2–3 guest VSync/s, with
+severe audio dropouts caused by low sample production. ISO import and deletion
+in alpha.2 were tested successfully on the Galaxy A54 (SM-A546E, Mali-G68).
+Snapdragon devices, including the Galaxy S23, have not been tested.
 
 ## Credits and license
 
